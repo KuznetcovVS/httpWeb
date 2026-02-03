@@ -1,6 +1,9 @@
 package ru.netology;
 
-import java.io.*;
+import java.io.BufferedOutputStream;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Files;
@@ -8,7 +11,10 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class Server {
     private final Map<String, Map<String, Handler>> handlers = new ConcurrentHashMap<>();
@@ -17,8 +23,8 @@ public class Server {
             "/styles.css", "/app.js", "/links.html", "/forms.html",
             "/classic.html", "/events.html", "/events.js"
     );
-    private ServerSocket serverSocket;
     private final ExecutorService threadPool = Executors.newFixedThreadPool(64);
+    private ServerSocket serverSocket;
 
     public void addHandler(String method, String path, Handler handler) {
         handlers.computeIfAbsent(method, k -> new ConcurrentHashMap<>()).put(path, handler);
@@ -55,7 +61,7 @@ public class Server {
             String method = request.getMethod();
             String path = request.getPath();
 
-            // Поиск обработчика
+
             Handler handler = null;
             Map<String, Handler> methodHandlers = handlers.get(method);
             if (methodHandlers != null) {
@@ -67,7 +73,6 @@ public class Server {
                 return;
             }
 
-            // Обработка статики
             if (!"GET".equals(method)) {
                 sendErrorResponse(out, 405, "Method Not Allowed");
                 return;
